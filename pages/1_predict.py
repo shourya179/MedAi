@@ -3,6 +3,7 @@ import torch
 import torch.nn as nn
 import numpy as np
 import pickle
+from utils.health_guidance import show_health_guidance
 
 st.set_page_config(page_title="Diabetes Risk — MediAI", page_icon="🔬", layout="wide")
 
@@ -124,6 +125,7 @@ with col_result:
                 <div class="result-desc">Diabetes risk detected. Please consult a doctor for proper diagnosis and guidance.</div>
             </div>
             """, unsafe_allow_html=True)
+            show_health_guidance("diabetes")
         else:
             st.markdown(f"""
             <div class="result-card result-low">

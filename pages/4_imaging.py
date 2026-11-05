@@ -3,6 +3,7 @@ import torch
 import torch.nn as nn
 from torchvision import transforms, models
 from PIL import Image
+from utils.health_guidance import show_health_guidance
 
 st.set_page_config(page_title="X-Ray Analyser — MediAI", page_icon="🩺", layout="wide")
 
@@ -130,6 +131,7 @@ with col_result:
                 <div class="result-desc">Signs of pneumonia found. Please consult a doctor immediately.</div>
             </div>
             """, unsafe_allow_html=True)
+            show_health_guidance("diabetes")
 
         st.markdown("<br>", unsafe_allow_html=True)
         st.markdown("**Confidence breakdown**")
