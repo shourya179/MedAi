@@ -1,55 +1,103 @@
 import streamlit as st
-import torch
-import torch.nn as nn
-from torchvision import transforms, models
-from PIL import Image
-from theme import setup_page, render_nav, page_header, section, empty_state, xray_card, meta_strip, footer
+from google import genai
+from google.genai import types
+from theme import setup_page, render_nav, page_header, empty_state, footer
 
-setup_page("X-Ray Analyser — MediAI", "🩺")
+setup_page("Health Chat — MediAI", "💬")
 render_nav()
+
+SYSTEM_PROMPT = """You are MediAI, a helpful and empathetic AI health assistant.
+You help users understand health conditions, symptoms, and general wellness advice.
+Always recommend consulting a real doctor for diagnosis and treatment.
+Keep responses clear, concise and easy to understand.
+Never diagnose — only educate and inform."""
 
 
 @st.cache_resource
-def load_model():
-    m = models.resnet18(weights=None)
-    m.fc = nn.Linear(m.fc.in_features, 2)
-    m.load_state_dict(torch.load("models/saved/xray_model.pth", map_location="cpu", weights_only=True))
-    m.eval()
-    return m
+def get_client():
+    return genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
 
 
-model = load_model()
+client = get_client()
 
-transform = transforms.Compose([
-    transforms.Resize((224, 224)),
-    transforms.ToTensor(),
-    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-])
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+if "quick_q" not in st.session_state:
+    st.session_state.quick_q = None
 
-page_header("🩺", "Chest X-Ray Analyser", "Upload a chest X-ray and the model will look for signs of pneumonia.")
-meta_strip(["ResNet18 transfer learning", "5,216 training images", "90% test accuracy"])
+head, clear = st.columns([5, 1])
+with head:
+    page_header("💬", "AI Health Assistant", "Ask health questions in plain English. Powered by Gemini.")
+with clear:
+    if st.session_state.messages and st.button("🗑️ Clear"):
+        st.session_state.messages = []
+        st.rerun()
 
-left, right = st.columns(2, gap="large")
+QUICK = [
+    "Symptoms of diabetes?",
+    "How to lower blood pressure?",
+    "What causes chest pain?",
+    "How to improve heart health?",
+    "What is a healthy BMI?",
+]
+with st.container(key="chips"):
+    for i, (col, q) in enumerate(zip(st.columns(len(QUICK)), QUICK)):
+        with col:
+            if st.button(q, key=f"qq_{i}"):
+                st.session_state.quick_q = q
 
-with left:
-    with st.container(key="panel_upload"):
-        section("Upload")
-        uploaded = st.file_uploader("X-ray image", type=["jpg", "jpeg", "png"], label_visibility="collapsed")
-        if uploaded:
-            image = Image.open(uploaded).convert("RGB")
-            st.image(image, caption="Uploaded X-ray")
-        else:
-            empty_state("🫁", "Drop a JPG or PNG chest X-ray above.")
+user_input = st.session_state.quick_q
+st.session_state.quick_q = None
 
-with right:
-    with st.container(key="panel_result"):
-        section("Analysis")
-        if uploaded:
-            with st.spinner("Analysing X-ray..."):
-                with torch.no_grad():
-                    probs = torch.softmax(model(transform(image).unsqueeze(0)), dim=1)[0]
-            xray_card(int(probs.argmax()), probs[0].item(), probs[1].item())
-        else:
-            empty_state("🩺", "Upload an image to see the analysis here.")
+if not st.session_state.messages and not user_input:
+    empty_state("💬", "Ask about symptoms, conditions or healthy habits.<br>Pick a quick question above or type below.")
+
+for msg in st.session_state.messages:
+    with st.chat_message(msg["role"]):
+        st.markdown(msg["content"])
+
+typed = st.chat_input("Ask a health question...")
+if typed:
+    user_input = typed
+
+if user_input:
+    with st.chat_message("user"):
+        st.markdown(user_input)
+
+    # Gemini only accepts the roles "user" and "model"
+    history = [
+        types.Content(
+            role="model" if m["role"] == "assistant" else "user",
+            parts=[types.Part(text=m["content"])],
+        )
+        for m in st.session_state.messages
+    ]
+    current = types.Content(role="user", parts=[types.Part(text=user_input)])
+
+    st.session_state.messages.append({"role": "user", "content": user_input})
+
+    with st.chat_message("assistant"):
+        placeholder = st.empty()
+        full_reply = ""
+        try:
+            stream = client.models.generate_content_stream(
+                model="gemini-3.6-flash",
+                contents=history + [current],
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT,
+                    max_output_tokens=1024,
+                    temperature=0.7,
+                ),
+            )
+            for chunk in stream:
+                if chunk.text:
+                    full_reply += chunk.text
+                    placeholder.markdown(full_reply + "▌")
+            placeholder.markdown(full_reply)
+        except Exception as e:
+            st.error(f"Error: {e}")
+            st.stop()
+
+    st.session_state.messages.append({"role": "assistant", "content": full_reply})
 
 footer()
