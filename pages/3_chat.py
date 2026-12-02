@@ -1,5 +1,6 @@
 import streamlit as st
-import ollama
+from google import genai
+from google.genai import types
 
 st.set_page_config(page_title="Health Chat — MediAI", page_icon="💬", layout="wide")
 
@@ -7,11 +8,12 @@ st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-    .page-header { margin-bottom: 20px; }
-    .page-header h2 { font-size: 28px; font-weight: 700; color: #1E293B; margin: 0; }
-    .page-header p  { font-size: 14px; color: #64748B; margin: 6px 0 0; }
-    .quick-label { font-size: 13px; font-weight: 600; color: #64748B; margin-bottom: 8px; }
-    .stChatMessage { border-radius: 12px; }
+    [data-testid="stSidebar"]        { display: none !important; }
+    [data-testid="collapsedControl"] { display: none !important; }
+    .block-container { padding-top: 2rem; }
+    .page-header h2 { font-size: 28px; font-weight: 700; color: #FFFFFF; margin: 0; }
+    .page-header p  { font-size: 14px; color: #CBD5E1; margin: 6px 0 0; }
+    .quick-label    { font-size: 13px; font-weight: 600; color: #94A3B8; margin-bottom: 8px; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -21,11 +23,12 @@ Always recommend consulting a real doctor for diagnosis and treatment.
 Keep responses clear, concise and easy to understand.
 Never diagnose — only educate and inform."""
 
-# ── session state ─────────────────────────────────────────────
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-if "quick_q" not in st.session_state:
-    st.session_state.quick_q = None
+# ── configure new Gemini client ───────────────────────────────
+@st.cache_resource
+def get_client():
+    return genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+
+client = get_client()
 
 # ── header ────────────────────────────────────────────────────
 if st.button("← Back to MediAI"):
@@ -34,11 +37,17 @@ if st.button("← Back to MediAI"):
 st.markdown("""
 <div class="page-header">
     <h2>💬 AI Health Assistant</h2>
-    <p>Ask health questions in plain English. Powered by Llama3 running locally on your machine.</p>
+    <p>Ask health questions in plain English. Powered by Gemini AI.</p>
 </div>
 """, unsafe_allow_html=True)
 
-# ── quick questions ABOVE chat bar ───────────────────────────
+# ── session state ─────────────────────────────────────────────
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+if "quick_q" not in st.session_state:
+    st.session_state.quick_q = None
+
+# ── quick questions ───────────────────────────────────────────
 st.markdown('<div class="quick-label">Quick questions</div>', unsafe_allow_html=True)
 
 quick_questions = [
@@ -49,7 +58,6 @@ quick_questions = [
     "What is a healthy BMI?",
 ]
 
-# render as horizontal pills
 cols = st.columns(len(quick_questions))
 for i, q in enumerate(quick_questions):
     with cols[i]:
@@ -65,21 +73,18 @@ if st.session_state.quick_q:
 else:
     user_input = None
 
-# ── chat history ──────────────────────────────────────────────
-chat_container = st.container()
-with chat_container:
-    for msg in st.session_state.messages:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
+# ── display chat history ──────────────────────────────────────
+for msg in st.session_state.messages:
+    with st.chat_message(msg["role"]):
+        st.markdown(msg["content"])
 
-# ── chat input ────────────────────────────────────────────────
+# ── typed input ───────────────────────────────────────────────
 typed_input = st.chat_input("Ask a health question...")
 if typed_input:
     user_input = typed_input
 
 # ── process input ─────────────────────────────────────────────
 if user_input:
-    # show user message
     with st.chat_message("user"):
         st.markdown(user_input)
 
@@ -88,29 +93,44 @@ if user_input:
         "content": user_input
     })
 
-    # build full message list
-    full_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    for msg in st.session_state.messages:
-        full_messages.append({"role": msg["role"], "content": msg["content"]})
+    # build history for Gemini
+    history = []
+    for msg in st.session_state.messages[:-1]:
+        history.append(
+            types.Content(
+                role=msg["role"],
+                parts=[types.Part(text=msg["content"])]
+            )
+        )
 
-    # stream response
     with st.chat_message("assistant"):
-        placeholder  = st.empty()
-        full_reply   = ""
+        placeholder = st.empty()
+        full_reply  = ""
 
-        with st.spinner("Thinking..."):
-            stream = ollama.chat(
-                model='llama3',
-                messages=full_messages,
-                stream=True
+        try:
+            response = client.models.generate_content_stream(
+                model="gemini-3.6-flash",
+                contents=history + [
+                    types.Content(
+                        role="user",
+                        parts=[types.Part(text=user_input)]
+                    )
+                ],
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT,
+                    max_output_tokens=1024
+                )
             )
 
-        for chunk in stream:
-            word       = chunk['message']['content']
-            full_reply += word
-            placeholder.markdown(full_reply + "▌")
+            for chunk in response:
+                full_reply += chunk.text
+                placeholder.markdown(full_reply + "▌")
 
-        placeholder.markdown(full_reply)
+            placeholder.markdown(full_reply)
+
+        except Exception as e:
+            st.error(f"Error: {e}")
+            st.stop()
 
     st.session_state.messages.append({
         "role": "assistant",
