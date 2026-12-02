@@ -1,195 +1,54 @@
 import streamlit as st
+from theme import setup_page, render_nav, html, section, footer
 
-st.set_page_config(
-    page_title="MediAI",
-    page_icon="🏥",
-    layout="wide",
-    initial_sidebar_state="collapsed"
-)
+setup_page("MediAI — AI Health Tools", "🏥")
+render_nav()
 
-# ── hide sidebar and default nav ──────────────────────────────
-st.markdown("""
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-    [data-testid="stSidebar"]        { display: none !important; }
-    [data-testid="collapsedControl"] { display: none !important; }
-    header[data-testid="stHeader"]   { background: transparent; }
-    .block-container { padding-top: 2rem; }
+html('''<div class="hero"><div class="hero-ico">🏥</div><div class="hero-title">MediAI</div>
+<p>AI-powered health tools: risk prediction, medical imaging and an intelligent health chat.</p>
+<div class="hero-tags"><span>PyTorch</span><span>ResNet18</span><span>Gemini</span><span>Streamlit</span></div></div>''')
 
-    .hero {
-        background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 60%, #3B82F6 100%);
-        border-radius: 20px;
-        padding: 56px 40px;
-        text-align: center;
-        color: white;
-        margin-bottom: 36px;
-    }
-    .hero h1 { font-size: 52px; font-weight: 800; margin: 0; letter-spacing: -1.5px; color: white; }
-    .hero p  { font-size: 18px; opacity: 0.85; margin: 14px 0 0; color: white; }
+STATS = [("3", "Trained models"), ("90%", "X-ray test accuracy"), ("6,281", "Training samples"), ("4", "Tools")]
+with st.container(key="stats"):
+    for col, (num, lab) in zip(st.columns(4), STATS):
+        with col:
+            html(f'<div class="stat"><div class="stat-num">{num}</div><div class="stat-lab">{lab}</div></div>')
 
-    .stat-box {
-        background: white;
-        border-radius: 12px;
-        padding: 20px;
-        text-align: center;
-        border: 1px solid #E2E8F0;
-        margin-bottom: 24px;
-    }
-    .stat-num   { font-size: 30px; font-weight: 800; color: #1E3A8A; }
-    .stat-label { font-size: 13px; color: #64748B; margin-top: 4px; }
+TOOLS = [
+    ("card_diabetes", "🔬", "linear-gradient(135deg,#7C3AED,#A78BFA)", "Diabetes Risk", "Predict diabetes risk from 8 clinical measurements such as glucose, BMI and age.", "PyTorch · 74% accuracy", "pages/1_predict.py"),
+    ("card_heart", "❤️", "linear-gradient(135deg,#E11D48,#FB7185)", "Heart Disease Risk", "Estimate heart disease risk from 13 cardiac indicators including ECG and cholesterol.", "PyTorch · 83% accuracy", "pages/2_heart.py"),
+    ("card_chat", "💬", "linear-gradient(135deg,#059669,#34D399)", "Health Chat", "Ask health questions in plain English and get streaming answers from Gemini.", "Gemini · live streaming", "pages/3_chat.py"),
+    ("card_xray", "🩺", "linear-gradient(135deg,#0284C7,#38BDF8)", "X-Ray Analyser", "Upload a chest X-ray and a ResNet18 model looks for signs of pneumonia.", "ResNet18 · 90% test accuracy", "pages/4_imaging.py"),
+]
 
-    .feature-card {
-        background: white;
-        border-radius: 16px;
-        padding: 28px 24px;
-        border: 1px solid #E2E8F0;
-        min-height: 180px;
-        margin-bottom: 12px;
-    }
-    .feature-icon  { font-size: 36px; margin-bottom: 10px; }
-    .feature-title { font-size: 16px; font-weight: 700; color: #1E293B; margin-bottom: 6px; }
-    .feature-desc  { font-size: 13px; color: #64748B; line-height: 1.6; }
+section("Choose a tool")
+for col, (key, icon, grad, title, desc, meta, path) in zip(st.columns(4, gap="medium"), TOOLS):
+    with col:
+        with st.container(key=key):
+            html(f'<div class="feat-tile" style="background:{grad}">{icon}</div><div class="feat-title">{title}</div><div class="feat-desc">{desc}</div><div class="feat-meta">{meta}</div>')
+            st.page_link(path, label="Open tool →")
 
-    .about-box {
-        background: white;
-        border-radius: 16px;
-        padding: 28px;
-        border: 1px solid #E2E8F0;
-        margin-bottom: 24px;
-    }
-    .about-title { font-size: 15px; font-weight: 700; color: #1E293B; margin-bottom: 14px; }
+section("How it works")
+STEPS = [
+    ("1", "Enter your data", "Fill in a short form or upload an X-ray image."),
+    ("2", "The model analyses it", "A trained neural network scores your input in under a second."),
+    ("3", "Review the result", "See a risk score with clear next steps to discuss with a doctor."),
+]
+for col, (n, title, desc) in zip(st.columns(3, gap="medium"), STEPS):
+    with col:
+        html(f'<div class="how"><div class="how-num">{n}</div><div class="how-title">{title}</div><div class="how-desc">{desc}</div></div>')
 
-    .warning-bar {
-        background: #FEF3C7;
-        border: 1px solid #FDE68A;
-        border-radius: 10px;
-        padding: 12px 20px;
-        font-size: 13px;
-        color: #92400E;
-        text-align: center;
-        margin-top: 8px;
-    }
+section("About")
+left, right = st.columns(2, gap="medium")
+with left:
+    with st.container(key="panel_built"):
+        chips = ["PyTorch", "ResNet18", "Transfer learning", "scikit-learn", "Streamlit", "Gemini"]
+        html('<div class="feat-title">Built with</div><div>' + "".join(f'<span class="chip">{c}</span>' for c in chips) + '</div>')
+with right:
+    with st.container(key="panel_data"):
+        html('''<div class="feat-title">Training data</div>
+<div class="kv"><span>Pima Indians Diabetes</span><span>768 patients</span></div>
+<div class="kv"><span>Cleveland Heart Disease</span><span>297 patients</span></div>
+<div class="kv"><span>Chest X-Ray Pneumonia</span><span>5,216 images</span></div>''')
 
-    div[data-testid="stButton"] > button {
-        background: #2563EB !important;
-        color: white !important;
-        border: none !important;
-        border-radius: 8px !important;
-        font-weight: 600 !important;
-        padding: 10px 16px !important;
-        width: 100% !important;
-        transition: background 0.2s !important;
-    }
-    div[data-testid="stButton"] > button:hover {
-        background: #1D4ED8 !important;
-    }
-</style>
-""", unsafe_allow_html=True)
-
-# ── clear chat state when on home page ────────────────────────
-for key in ["messages", "quick_q"]:
-    if key in st.session_state:
-        del st.session_state[key]
-
-# ── hero ──────────────────────────────────────────────────────
-st.markdown("""
-<div class="hero">
-    <div style="font-size:24px;margin-bottom:10px">🏥</div>
-    <h1>MediAI</h1>
-    <p>AI-powered health tools — disease prediction, medical imaging & intelligent health chat</p>
-</div>
-""", unsafe_allow_html=True)
-
-# ── stats ─────────────────────────────────────────────────────
-c1, c2, c3, c4 = st.columns(4)
-with c1:
-    st.markdown('<div class="stat-box"><div class="stat-num">3</div><div class="stat-label">AI Models</div></div>', unsafe_allow_html=True)
-with c2:
-    st.markdown('<div class="stat-box"><div class="stat-num">90%</div><div class="stat-label">X-Ray Accuracy</div></div>', unsafe_allow_html=True)
-with c3:
-    st.markdown('<div class="stat-box"><div class="stat-num">106K+</div><div class="stat-label">Patients Trained On</div></div>', unsafe_allow_html=True)
-with c4:
-    st.markdown('<div class="stat-box"><div class="stat-num">4</div><div class="stat-label">Tools Available</div></div>', unsafe_allow_html=True)
-
-# ── feature cards ─────────────────────────────────────────────
-st.markdown("<br>", unsafe_allow_html=True)
-st.markdown("### 🚀 Choose a Tool")
-
-c1, c2, c3, c4 = st.columns(4)
-
-with c1:
-    st.markdown("""
-    <div class="feature-card">
-        <div class="feature-icon">🔬</div>
-        <div class="feature-title">Diabetes Risk</div>
-        <div class="feature-desc">Predict diabetes risk from 8 health metrics including glucose, BMI, and age.</div>
-    </div>
-    """, unsafe_allow_html=True)
-    if st.button("Open Diabetes Tool", key="b1"):
-        st.switch_page("pages/1_predict.py")
-
-with c2:
-    st.markdown("""
-    <div class="feature-card">
-        <div class="feature-icon">❤️</div>
-        <div class="feature-title">Heart Disease Risk</div>
-        <div class="feature-desc">Predict heart disease risk from cardiac metrics including ECG and cholesterol.</div>
-    </div>
-    """, unsafe_allow_html=True)
-    if st.button("Open Heart Tool", key="b2"):
-        st.switch_page("pages/2_heart.py")
-
-with c3:
-    st.markdown("""
-    <div class="feature-card">
-        <div class="feature-icon">💬</div>
-        <div class="feature-title">Health Chat</div>
-        <div class="feature-desc">Ask health questions in plain English. Powered by Llama3 running locally.</div>
-    </div>
-    """, unsafe_allow_html=True)
-    if st.button("Open Health Chat", key="b3"):
-        st.switch_page("pages/3_chat.py")
-
-with c4:
-    st.markdown("""
-    <div class="feature-card">
-        <div class="feature-icon">🩺</div>
-        <div class="feature-title">X-Ray Analyser</div>
-        <div class="feature-desc">Upload a chest X-ray and AI detects pneumonia with 90% accuracy.</div>
-    </div>
-    """, unsafe_allow_html=True)
-    if st.button("Open X-Ray Tool", key="b4"):
-        st.switch_page("pages/4_imaging.py")
-
-# ── about ─────────────────────────────────────────────────────
-st.markdown("<br>", unsafe_allow_html=True)
-c1, c2 = st.columns(2)
-
-with c1:
-    st.markdown("""
-    <div class="about-box">
-        <div class="about-title">🛠️ Built With</div>
-        <table style="width:100%;font-size:13px;color:#475569">
-            <tr><td>🔥 PyTorch</td><td>Neural network models</td></tr>
-            <tr><td>🌐 Streamlit</td><td>Web interface</td></tr>
-            <tr><td>🦙 Llama3</td><td>AI chat assistant</td></tr>
-            <tr><td>🖼️ ResNet18</td><td>Chest X-ray analysis</td></tr>
-        </table>
-    </div>
-    """, unsafe_allow_html=True)
-
-with c2:
-    st.markdown("""
-    <div class="about-box">
-        <div class="about-title">📊 Trained On</div>
-        <table style="width:100%;font-size:13px;color:#475569">
-            <tr><td>🩸 Pima Diabetes</td><td>768 patients</td></tr>
-            <tr><td>❤️ Cleveland Heart</td><td>297 patients</td></tr>
-            <tr><td>🫁 Chest X-Ray</td><td>5,216 images</td></tr>
-            <tr><td>💊 Hospital Records</td><td>100,000+ patients</td></tr>
-        </table>
-    </div>
-    """, unsafe_allow_html=True)
-
-st.markdown('<div class="warning-bar">⚠️ MediAI is for educational purposes only. Never use AI predictions as a substitute for professional medical advice.</div>', unsafe_allow_html=True)
+footer()
