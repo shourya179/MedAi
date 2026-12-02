@@ -1,55 +1,127 @@
 import streamlit as st
-import torch
-import torch.nn as nn
-from torchvision import transforms, models
-from PIL import Image
-from theme import setup_page, render_nav, page_header, section, empty_state, xray_card, meta_strip, footer
+import ollama
 
-setup_page("X-Ray Analyser — MediAI", "🩺")
-render_nav()
+st.set_page_config(page_title="Health Chat — MediAI", page_icon="💬", layout="wide")
 
+st.markdown("""
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+    .page-header { margin-bottom: 20px; }
+    .page-header h2 { font-size: 28px; font-weight: 700; color: #1E293B; margin: 0; }
+    .page-header p  { font-size: 14px; color: #64748B; margin: 6px 0 0; }
+    .quick-label { font-size: 13px; font-weight: 600; color: #64748B; margin-bottom: 8px; }
+    .stChatMessage { border-radius: 12px; }
+</style>
+""", unsafe_allow_html=True)
 
-@st.cache_resource
-def load_model():
-    m = models.resnet18(weights=None)
-    m.fc = nn.Linear(m.fc.in_features, 2)
-    m.load_state_dict(torch.load("models/saved/xray_model.pth", map_location="cpu", weights_only=True))
-    m.eval()
-    return m
+SYSTEM_PROMPT = """You are MediAI, a helpful and empathetic AI health assistant.
+You help users understand health conditions, symptoms, and general wellness advice.
+Always recommend consulting a real doctor for diagnosis and treatment.
+Keep responses clear, concise and easy to understand.
+Never diagnose — only educate and inform."""
 
+# ── session state ─────────────────────────────────────────────
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+if "quick_q" not in st.session_state:
+    st.session_state.quick_q = None
 
-model = load_model()
+# ── header ────────────────────────────────────────────────────
+if st.button("← Back to MediAI"):
+    st.switch_page("app.py")
 
-transform = transforms.Compose([
-    transforms.Resize((224, 224)),
-    transforms.ToTensor(),
-    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-])
+st.markdown("""
+<div class="page-header">
+    <h2>💬 AI Health Assistant</h2>
+    <p>Ask health questions in plain English. Powered by Llama3 running locally on your machine.</p>
+</div>
+""", unsafe_allow_html=True)
 
-page_header("🩺", "Chest X-Ray Analyser", "Upload a chest X-ray and the model will look for signs of pneumonia.")
-meta_strip(["ResNet18 transfer learning", "5,216 training images", "90% test accuracy"])
+# ── quick questions ABOVE chat bar ───────────────────────────
+st.markdown('<div class="quick-label">Quick questions</div>', unsafe_allow_html=True)
 
-left, right = st.columns(2, gap="large")
+quick_questions = [
+    "Symptoms of diabetes?",
+    "How to lower blood pressure?",
+    "What causes chest pain?",
+    "How to improve heart health?",
+    "What is a healthy BMI?",
+]
 
-with left:
-    with st.container(key="panel_upload"):
-        section("Upload")
-        uploaded = st.file_uploader("X-ray image", type=["jpg", "jpeg", "png"], label_visibility="collapsed")
-        if uploaded:
-            image = Image.open(uploaded).convert("RGB")
-            st.image(image, caption="Uploaded X-ray")
-        else:
-            empty_state("🫁", "Drop a JPG or PNG chest X-ray above.")
+# render as horizontal pills
+cols = st.columns(len(quick_questions))
+for i, q in enumerate(quick_questions):
+    with cols[i]:
+        if st.button(q, use_container_width=True, key=f"qq_{i}"):
+            st.session_state.quick_q = q
 
-with right:
-    with st.container(key="panel_result"):
-        section("Analysis")
-        if uploaded:
-            with st.spinner("Analysing X-ray..."):
-                with torch.no_grad():
-                    probs = torch.softmax(model(transform(image).unsqueeze(0)), dim=1)[0]
-            xray_card(int(probs.argmax()), probs[0].item(), probs[1].item())
-        else:
-            empty_state("🩺", "Upload an image to see the analysis here.")
+st.markdown("---")
 
-footer()
+# ── pick up quick question ────────────────────────────────────
+if st.session_state.quick_q:
+    user_input = st.session_state.quick_q
+    st.session_state.quick_q = None
+else:
+    user_input = None
+
+# ── chat history ──────────────────────────────────────────────
+chat_container = st.container()
+with chat_container:
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+
+# ── chat input ────────────────────────────────────────────────
+typed_input = st.chat_input("Ask a health question...")
+if typed_input:
+    user_input = typed_input
+
+# ── process input ─────────────────────────────────────────────
+if user_input:
+    # show user message
+    with st.chat_message("user"):
+        st.markdown(user_input)
+
+    st.session_state.messages.append({
+        "role": "user",
+        "content": user_input
+    })
+
+    # build full message list
+    full_messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for msg in st.session_state.messages:
+        full_messages.append({"role": msg["role"], "content": msg["content"]})
+
+    # stream response
+    with st.chat_message("assistant"):
+        placeholder  = st.empty()
+        full_reply   = ""
+
+        with st.spinner("Thinking..."):
+            stream = ollama.chat(
+                model='llama3',
+                messages=full_messages,
+                stream=True
+            )
+
+        for chunk in stream:
+            word       = chunk['message']['content']
+            full_reply += word
+            placeholder.markdown(full_reply + "▌")
+
+        placeholder.markdown(full_reply)
+
+    st.session_state.messages.append({
+        "role": "assistant",
+        "content": full_reply
+    })
+
+# ── clear button ──────────────────────────────────────────────
+if st.session_state.messages:
+    if st.button("🗑️ Clear conversation"):
+        st.session_state.messages = []
+        st.rerun()
+
+st.markdown("<br>", unsafe_allow_html=True)
+st.caption("⚠️ For educational purposes only. Always consult a real doctor.")
