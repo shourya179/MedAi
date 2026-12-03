@@ -89,6 +89,7 @@ a[data-testid="stPageLink-NavLink"]{border-radius:10px;border:1px solid var(--bo
 .brand-name{font-size:20px;font-weight:800;color:var(--title);line-height:1.1}
 .brand-sub{font-size:12px;color:var(--muted)}
 .side-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.9px;margin:16px 4px 6px}
+[data-testid="stSidebarNav"]::before{content:"MediAI";display:block;font-size:22px;font-weight:800;letter-spacing:-.5px;color:var(--title);padding:6px 16px 14px}
 [data-testid="stSidebarNavLink"]{border-radius:10px;margin-bottom:2px;border:1px solid transparent}
 [data-testid="stSidebarNavLink"]:hover{background:var(--surface2)}
 [data-testid="stSidebarNavLink"][aria-current="page"]{background:var(--nav_bg);border-color:var(--nav_border)}
@@ -269,4 +270,4 @@ def xray_card(pred: int, normal_p: float, pneu_p: float):
       </div>
       <div class="steps-title">Suggested next steps</div>
       <ul class="steps">{items}</ul>
-    </div>''') 
+    </div>''')

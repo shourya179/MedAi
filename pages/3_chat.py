@@ -1,7 +1,9 @@
 import streamlit as st
 from google import genai
 from google.genai import types
-from theme import html, page_header, meta_strip, footer, ico
+from theme import inject_css, html, page_header, meta_strip, footer, ico
+
+inject_css()
 
 SYSTEM_PROMPT = """You are MediAI, a helpful and empathetic AI health assistant.
 You help users understand health conditions, symptoms, and general wellness advice.
@@ -127,4 +129,4 @@ if user_input:
 
     st.session_state.messages.append({"role": "assistant", "content": full_reply})
 
-footer() 
+footer()

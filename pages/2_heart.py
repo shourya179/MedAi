@@ -3,7 +3,9 @@ import torch
 import torch.nn as nn
 import numpy as np
 import pickle
-from theme import page_header, section, empty_state, risk_card, meta_strip, footer
+from theme import inject_css, page_header, section, empty_state, risk_card, meta_strip, footer
+
+inject_css()
 
 
 
@@ -95,4 +97,4 @@ with result:
                 ["Stay active and keep a heart-healthy diet", "Monitor blood pressure and cholesterol", "Avoid smoking and limit alcohol"],
             )
 
-footer() 
+footer()

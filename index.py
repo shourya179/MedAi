@@ -1,5 +1,7 @@
 import streamlit as st
-from theme import html, section, footer, ico
+from theme import inject_css, html, section, footer, ico
+
+inject_css()
 
 
 html('''<div class="hero"><div class="hero-ico"><i class="ic ic-stethoscope"></i></div><div class="hero-title">MediAI</div>
@@ -49,4 +51,4 @@ with right:
 <div class="kv"><span>Cleveland Heart Disease</span><span>297 patients</span></div>
 <div class="kv"><span>Chest X-Ray Pneumonia</span><span>5,216 images</span></div>''')
 
-footer() 
+footer()

@@ -1,5 +1,5 @@
 import streamlit as st
-from theme import inject_css, sidebar_note
+from theme import sidebar_note
 
 st.set_page_config(
     page_title="MediAI — AI Health Tools",
@@ -7,8 +7,6 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
-inject_css()
-st.logo("assets/logo.svg", icon_image="assets/logo_icon.svg", size="large")
 
 pages = {
     "Overview": [
@@ -24,4 +22,4 @@ pages = {
 
 pg = st.navigation(pages)
 sidebar_note()
-pg.run() 
+pg.run()

@@ -3,7 +3,9 @@ import torch
 import torch.nn as nn
 from torchvision import transforms, models
 from PIL import Image
-from theme import page_header, section, empty_state, xray_card, meta_strip, footer
+from theme import inject_css, page_header, section, empty_state, xray_card, meta_strip, footer
+
+inject_css()
 
 
 
@@ -50,4 +52,4 @@ with right:
         else:
             empty_state("stethoscope", "Upload an image to see the analysis here.")
 
-footer() 
+footer()
