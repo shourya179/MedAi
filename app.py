@@ -10,7 +10,7 @@ st.set_page_config(
 
 pages = {
     "Overview": [
-        st.Page("views/home.py", title="Home", icon=":material/home:", default=True),
+        st.Page("home.py", title="Home", icon=":material/home:", default=True),
     ],
     "Tools": [
         st.Page("views/diabetes.py", title="Diabetes Risk", icon=":material/monitor_heart:"),
