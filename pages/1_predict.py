@@ -3,10 +3,8 @@ import torch
 import torch.nn as nn
 import numpy as np
 import pickle
-from theme import setup_page, render_nav, page_header, section, empty_state, risk_card, meta_strip, footer
+from theme import page_header, section, empty_state, risk_card, meta_strip, footer
 
-setup_page("Diabetes Risk — MediAI", "🔬")
-render_nav()
 
 
 @st.cache_resource
@@ -45,7 +43,7 @@ def predict(values):
         return torch.sigmoid(model(x)).item()
 
 
-page_header("🔬", "Diabetes Risk Predictor", "Enter your health metrics to estimate your diabetes risk.")
+page_header("activity", "Diabetes Risk Predictor", "Enter your health metrics to estimate your diabetes risk.")
 meta_strip(["PyTorch neural network", "Trained on 768 patients", "74% test accuracy"])
 
 form, result = st.columns([1.25, 1], gap="large")
@@ -78,7 +76,7 @@ with result:
         section("Result")
         prob = st.session_state.get("diabetes_prob")
         if prob is None:
-            empty_state("🔬", "Fill in your metrics and press <b>Predict</b> to see your risk score.")
+            empty_state("activity", "Fill in your metrics and press <b>Predict</b> to see your risk score.")
         else:
             risk_card(
                 prob, "diabetes",
@@ -86,4 +84,4 @@ with result:
                 ["Keep a balanced diet and stay active", "Get regular check-ups", "Re-check if your weight or family history changes"],
             )
 
-footer()
+footer() 

@@ -1,54 +1,27 @@
 import streamlit as st
-from theme import setup_page, render_nav, html, section, footer
+from theme import inject_css, sidebar_note
 
-setup_page("MediAI — AI Health Tools", "🏥")
-render_nav()
+st.set_page_config(
+    page_title="MediAI — AI Health Tools",
+    page_icon=":material/local_hospital:",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+inject_css()
+st.logo("assets/logo.svg", icon_image="assets/logo_icon.svg", size="large")
 
-html('''<div class="hero"><div class="hero-ico">🏥</div><div class="hero-title">MediAI</div>
-<p>AI-powered health tools: risk prediction, medical imaging and an intelligent health chat.</p>
-<div class="hero-tags"><span>PyTorch</span><span>ResNet18</span><span>Gemini</span><span>Streamlit</span></div></div>''')
+pages = {
+    "Overview": [
+        st.Page("views/home.py", title="Home", icon=":material/home:", default=True),
+    ],
+    "Tools": [
+        st.Page("views/diabetes.py", title="Diabetes Risk", icon=":material/monitor_heart:"),
+        st.Page("views/heart.py", title="Heart Disease", icon=":material/favorite:"),
+        st.Page("views/chat.py", title="Health Chat", icon=":material/chat:"),
+        st.Page("views/xray.py", title="X-Ray Analyser", icon=":material/medical_services:"),
+    ],
+}
 
-STATS = [("3", "Trained models"), ("90%", "X-ray test accuracy"), ("6,281", "Training samples"), ("4", "Tools")]
-with st.container(key="stats"):
-    for col, (num, lab) in zip(st.columns(4), STATS):
-        with col:
-            html(f'<div class="stat"><div class="stat-num">{num}</div><div class="stat-lab">{lab}</div></div>')
-
-TOOLS = [
-    ("card_diabetes", "🔬", "linear-gradient(135deg,#7C3AED,#A78BFA)", "Diabetes Risk", "Predict diabetes risk from 8 clinical measurements such as glucose, BMI and age.", "PyTorch · 74% accuracy", "pages/1_predict.py"),
-    ("card_heart", "❤️", "linear-gradient(135deg,#E11D48,#FB7185)", "Heart Disease Risk", "Estimate heart disease risk from 13 cardiac indicators including ECG and cholesterol.", "PyTorch · 83% accuracy", "pages/2_heart.py"),
-    ("card_chat", "💬", "linear-gradient(135deg,#059669,#34D399)", "Health Chat", "Ask health questions in plain English and get streaming answers from Gemini.", "Gemini · live streaming", "pages/3_chat.py"),
-    ("card_xray", "🩺", "linear-gradient(135deg,#0284C7,#38BDF8)", "X-Ray Analyser", "Upload a chest X-ray and a ResNet18 model looks for signs of pneumonia.", "ResNet18 · 90% test accuracy", "pages/4_imaging.py"),
-]
-
-section("Choose a tool")
-for col, (key, icon, grad, title, desc, meta, path) in zip(st.columns(4, gap="medium"), TOOLS):
-    with col:
-        with st.container(key=key):
-            html(f'<div class="feat-tile" style="background:{grad}">{icon}</div><div class="feat-title">{title}</div><div class="feat-desc">{desc}</div><div class="feat-meta">{meta}</div>')
-            st.page_link(path, label="Open tool →")
-
-section("How it works")
-STEPS = [
-    ("1", "Enter your data", "Fill in a short form or upload an X-ray image."),
-    ("2", "The model analyses it", "A trained neural network scores your input in under a second."),
-    ("3", "Review the result", "See a risk score with clear next steps to discuss with a doctor."),
-]
-for col, (n, title, desc) in zip(st.columns(3, gap="medium"), STEPS):
-    with col:
-        html(f'<div class="how"><div class="how-num">{n}</div><div class="how-title">{title}</div><div class="how-desc">{desc}</div></div>')
-
-section("About")
-left, right = st.columns(2, gap="medium")
-with left:
-    with st.container(key="panel_built"):
-        chips = ["PyTorch", "ResNet18", "Transfer learning", "scikit-learn", "Streamlit", "Gemini"]
-        html('<div class="feat-title">Built with</div><div>' + "".join(f'<span class="chip">{c}</span>' for c in chips) + '</div>')
-with right:
-    with st.container(key="panel_data"):
-        html('''<div class="feat-title">Training data</div>
-<div class="kv"><span>Pima Indians Diabetes</span><span>768 patients</span></div>
-<div class="kv"><span>Cleveland Heart Disease</span><span>297 patients</span></div>
-<div class="kv"><span>Chest X-Ray Pneumonia</span><span>5,216 images</span></div>''')
-
-footer()
+pg = st.navigation(pages)
+sidebar_note()
+pg.run() 

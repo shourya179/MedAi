@@ -3,10 +3,8 @@ import torch
 import torch.nn as nn
 import numpy as np
 import pickle
-from theme import setup_page, render_nav, page_header, section, empty_state, risk_card, meta_strip, footer
+from theme import page_header, section, empty_state, risk_card, meta_strip, footer
 
-setup_page("Heart Disease Risk — MediAI", "❤️")
-render_nav()
 
 
 @st.cache_resource
@@ -47,7 +45,7 @@ def predict(values):
 
 YES_NO = lambda v: "Yes" if v else "No"
 
-page_header("❤️", "Heart Disease Risk Predictor", "Enter your cardiac health metrics to estimate your heart disease risk.")
+page_header("heart", "Heart Disease Risk Predictor", "Enter your cardiac health metrics to estimate your heart disease risk.")
 meta_strip(["PyTorch neural network", "Trained on 297 patients", "83% test accuracy"])
 
 form, result = st.columns([1.25, 1], gap="large")
@@ -89,7 +87,7 @@ with result:
         section("Result")
         prob = st.session_state.get("heart_prob")
         if prob is None:
-            empty_state("❤️", "Fill in your metrics and press <b>Predict</b> to see your risk score.")
+            empty_state("heart", "Fill in your metrics and press <b>Predict</b> to see your risk score.")
         else:
             risk_card(
                 prob, "heart disease",
@@ -97,4 +95,4 @@ with result:
                 ["Stay active and keep a heart-healthy diet", "Monitor blood pressure and cholesterol", "Avoid smoking and limit alcohol"],
             )
 
-footer()
+footer() 

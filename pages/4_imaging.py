@@ -3,10 +3,8 @@ import torch
 import torch.nn as nn
 from torchvision import transforms, models
 from PIL import Image
-from theme import setup_page, render_nav, page_header, section, empty_state, xray_card, footer
+from theme import page_header, section, empty_state, xray_card, meta_strip, footer
 
-setup_page("X-Ray Analyser — MediAI", "🩺")
-render_nav()
 
 
 @st.cache_resource
@@ -26,7 +24,8 @@ transform = transforms.Compose([
     transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
 ])
 
-page_header("🩺", "Chest X-Ray Analyser", "Upload a chest X-ray and the model will look for signs of pneumonia.")
+page_header("stethoscope", "Chest X-Ray Analyser", "Upload a chest X-ray and the model will look for signs of pneumonia.")
+meta_strip(["ResNet18 transfer learning", "5,216 training images", "90% test accuracy"])
 
 left, right = st.columns(2, gap="large")
 
@@ -38,7 +37,7 @@ with left:
             image = Image.open(uploaded).convert("RGB")
             st.image(image, caption="Uploaded X-ray")
         else:
-            empty_state("🫁", "Drop a JPG or PNG chest X-ray above.")
+            empty_state("image", "Drop a JPG or PNG chest X-ray above.")
 
 with right:
     with st.container(key="panel_result"):
@@ -49,6 +48,6 @@ with right:
                     probs = torch.softmax(model(transform(image).unsqueeze(0)), dim=1)[0]
             xray_card(int(probs.argmax()), probs[0].item(), probs[1].item())
         else:
-            empty_state("🩺", "Upload an image to see the analysis here.")
+            empty_state("stethoscope", "Upload an image to see the analysis here.")
 
-footer()
+footer() 
